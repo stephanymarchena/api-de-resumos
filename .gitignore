@@ -1,0 +1,28 @@
+# Ambiente virtual
+venv/
+env/
+.venv/
+
+# Variáveis de ambiente (chave da API Gemini)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Conteúdo de scraping (dados de terceiros, não posso versionar por direitos autorias então não entra no versionamento)
+capitulo.txt
+capitulo_via_scraper.txt
+*.txt
+!requirements.txt
+
+# Scripts de teste/scratch pessoal (deixei opcional — só se não quiser expor)
+# testar_*.py
+# teste_prompt.py
+
+# IDE
+.vscode/
+.idea/
