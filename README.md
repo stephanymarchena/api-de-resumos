@@ -22,10 +22,10 @@ Como leitora ativa de fanfics, senti a necessidade de uma forma rápida de recup
 
 ## Como rodar localmente
 
-\`\`\`bash
+```bash
 # clonar o repositório
-git clone https://github.com/stephanymarchena/SEU-REPO.git
-cd SEU-REPO
+git clone https://github.com/stephanymarchena/Gerador-de-Resumos-de-Fanfics.git
+cd Gerador-de-Resumos-de-Fanfics
 
 # criar e ativar ambiente virtual
 python -m venv venv
@@ -40,27 +40,27 @@ cp .env.example .env
 
 # rodar a aplicação
 uvicorn app.main:app --reload
-\`\`\`
+```
 
 Depois de rodar, o frontend fica disponível em `app/frontend/index.html` (abra diretamente no navegador ou sirva via `python -m http.server` dentro da pasta).
 
 ## Estrutura do projeto
 
-\`\`\`
+```text
 app/
 ├── main.py           # entrada da aplicação
-├── config.py          # carregamento e validação de variáveis de ambiente
+├── config.py         # carregamento e validação de variáveis de ambiente
 ├── llm/
-│   └── gemini.py       # integração com a API Gemini
-├── scraper/            # extração de conteúdo do AO3
+│   └── gemini.py     # integração com a API Gemini
+├── scraper/          # extração de conteúdo do AO3
 ├── routers/
-│   └── resumo.py        # endpoint de geração de resumos
+│   └── resumo.py     # endpoint de geração de resumos
 ├── schemas/
 └── frontend/
     ├── index.html
     ├── script.js
     └── style.css
-\`\`\`
+```
 
 ## Nota sobre conteúdo de terceiros
 
