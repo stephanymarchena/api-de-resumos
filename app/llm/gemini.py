@@ -1,73 +1,82 @@
-import json
-import time
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturoTimeoutError
+"""Integração assíncrona com Gemini, com orçamento total de tempo."""
+import asyncio
+import logging
 
+import httpx
 from google import genai
-from google.genai import types
+from google.genai import errors, types
+from pydantic import ValidationError
 
 from app.llm.base import LLMProvider
-from app.llm.prompts import SYSTEM_INSTRUCTION, PROMPT_RESUMO
+from app.llm.prompts import PROMPT_RESUMO, SYSTEM_INSTRUCTION
+from app.schemas.resumo import ResumoOutput
+
+logger = logging.getLogger(__name__)
+RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
 
 
 class GeminiProvider(LLMProvider):
-    def __init__(self, api_key: str, model: str = "gemini-3.6-flash"):
-        self.client = genai.Client(api_key=api_key)
+    def __init__(
+        self,
+        api_key: str,
+        model: str = "gemini-3.6-flash",
+        timeout_seconds: float = 30,
+    ):
+        if timeout_seconds <= 0:
+            raise ValueError("O timeout deve ser positivo.")
         self.model = model
-
-    def _chamar_gemini(self, prompt: str, thinking_level: str):
-        return self.client.models.generate_content(
-            model=self.model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_INSTRUCTION,
-                response_mime_type="application/json",
-                thinking_config=types.ThinkingConfig(thinking_level=thinking_level)
-            )
+        self.timeout_seconds = timeout_seconds
+        self.client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=max(1, int(timeout_seconds * 1000)),
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
         )
 
-    def resumir_capitulo(
-        self,
-        texto: str,
-        thinking_level: str = "low",
-        tentativas_formato: int = 3,
-        tentativas_seguranca: int = 1,
-        timeout_segundos: int = 30,
-    ) -> dict:
+    async def resumir_capitulo(self, texto: str) -> dict:
+        # Inclui chamadas, novas tentativas e intervalos entre elas.
+        async with asyncio.timeout(self.timeout_seconds):
+            return await self._gerar_resumo(texto)
+
+    async def _gerar_resumo(self, texto: str) -> dict:
         prompt = PROMPT_RESUMO.format(texto=texto)
-
-        for tentativa in range(tentativas_formato):
+        for tentativa in range(3):
             try:
-                with ThreadPoolExecutor(max_workers=1) as executor:
-                    future = executor.submit(self._chamar_gemini, prompt, thinking_level)
-                    response = future.result(timeout=timeout_segundos)
-
+                response = await self.client.aio.models.generate_content(
+                    model=self.model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_INSTRUCTION,
+                        response_mime_type="application/json",
+                        response_schema=ResumoOutput,
+                        thinking_config=types.ThinkingConfig(
+                            thinking_level=types.ThinkingLevel.LOW,
+                        ),
+                    ),
+                )
                 if not response.candidates or response.candidates[0].finish_reason == "SAFETY":
-                    print(f"⚠️ [Tentativa {tentativa + 1}] Conteúdo retido pelo filtro de segurança.")
-                    if tentativa < tentativas_seguranca:
-                        time.sleep(5)
-                        continue
                     return {}
-
-                return json.loads(response.text)
-
-            except FuturoTimeoutError:
-                print(f"⚠️ [Tentativa {tentativa + 1}] Gemini não respondeu em {timeout_segundos}s.")
-                if tentativa < tentativas_formato - 1:
-                    continue
-                raise TimeoutError(f"O modelo não respondeu em {timeout_segundos} segundos.")
-
-            except json.JSONDecodeError:
-                print(f"⚠️ [Tentativa {tentativa + 1}/{tentativas_formato}] JSON inválido, tentando de novo.")
-                if tentativa < tentativas_formato - 1:
-                    time.sleep(5)
-                    continue
-                return {}
-
-            except Exception as e:
-                print(f"⚠️ Tentativa {tentativa + 1} falhou por erro de sistema/rede: {e}")
-                if tentativa < tentativas_formato - 1:
-                    time.sleep(5)
-                else:
+                return ResumoOutput.model_validate_json(response.text or "").model_dump()
+            except ValidationError:
+                logger.warning("Gemini retornou um resumo inválido (tentativa %d/3).", tentativa + 1)
+                if tentativa == 2:
+                    return {}
+            except httpx.TimeoutException as exc:
+                raise TimeoutError("Tempo de resposta do Gemini excedido.") from exc
+            except errors.APIError as exc:
+                if tentativa == 2 or exc.code not in RETRYABLE_STATUS:
+                    if exc.code in {408, 504}:
+                        raise TimeoutError("Tempo de resposta do Gemini excedido.") from exc
                     raise
-
+            except httpx.TransportError:
+                if tentativa == 2:
+                    raise
+            await asyncio.sleep(1)
         return {}
+
+    async def close(self) -> None:
+        try:
+            await self.client.aio.aclose()
+        finally:
+            self.client.close()

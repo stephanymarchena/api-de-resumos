@@ -1,18 +1,36 @@
-from pydantic import BaseModel, Field
+"""Contratos de entrada e saída da API."""
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.ao3 import normalizar_url_ao3
+
+MIN_TEXT_LENGTH = 50
+MAX_TEXT_LENGTH = 200_000
+
 
 class ResumoInput(BaseModel):
-    "Aqui entra o que o usuario vai querer resumir"
-    texto: str = Field(..., min_length=50, description="Texto do capítulo a ser resumido")
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    texto: str = Field(
+        min_length=MIN_TEXT_LENGTH,
+        max_length=MAX_TEXT_LENGTH,
+        description="Texto do capítulo a ser resumido",
+    )
 
 
 class ResumoOutput(BaseModel):
-    "O que a api vai devolver pro usuario"
-    titulo: str
-    resumo: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    titulo: str = Field(min_length=1)
+    resumo: str = Field(min_length=1)
     personagens: list[str]
     eventos_importantes: list[str]
-    clima: str
+    clima: str = Field(min_length=1)
+
 
 class ResumoLinkInput(BaseModel):
-    "Esse schema aqui é pra conversar com o que o usário vai mandar lá do ao3"
-    url: str= Field(..., description="URL de um capítulo do Archive of Our Own (AO3)")
+    url: str = Field(max_length=2048, description="Link HTTPS de uma obra ou capítulo do AO3")
+
+    @field_validator("url")
+    @classmethod
+    def validar_url(cls, url: str) -> str:
+        return normalizar_url_ao3(url)

@@ -18,6 +18,7 @@ capitulo.txt
 capitulo_via_scraper.txt
 *.txt
 !requirements.txt
+!requirements-dev.txt
 
 # Scripts de teste/scratch pessoal (deixei opcional — só se não quiser expor)
 # testar_*.py
@@ -26,3 +27,8 @@ capitulo_via_scraper.txt
 # IDE
 .vscode/
 .idea/
+
+# Ferramentas de desenvolvimento
+.pytest_cache/
+.coverage
+htmlcov/

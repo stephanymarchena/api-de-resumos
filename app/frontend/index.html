@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>fic/resumo — sua estante de resumos</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -48,10 +51,12 @@
             id="texto"
             rows="8"
             minlength="50"
+            maxlength="200000"
+            required
             placeholder="Era uma vez..."
             class="focus-ring w-full rounded-md border border-[var(--ink)]/25 bg-white/60 px-3.5 py-3 text-[15px] leading-relaxed resize-y placeholder:text-[var(--ink)]/35"
           ></textarea>
-          <p class="mt-1.5 text-xs text-[var(--ink)]/50 font-mono">mínimo 50 caracteres</p>
+          <p class="mt-1.5 text-xs text-[var(--ink)]/50 font-mono">de 50 a 200.000 caracteres</p>
         </div>
 
         <div id="campo-link" class="hidden">
@@ -59,6 +64,8 @@
           <input
             id="url"
             type="url"
+            disabled
+            maxlength="2048"
             placeholder="https://archiveofourown.org/works/.../chapters/..."
             class="focus-ring w-full rounded-md border border-[var(--ink)]/25 bg-white/60 px-3.5 py-3 text-[15px] placeholder:text-[var(--ink)]/35"
           >
@@ -80,13 +87,13 @@
     </div>
 
     <!-- Área de erro -->
-    <div id="area-erro" class="hidden mt-6 border-2 border-[var(--wine)] bg-[var(--wine)]/5 rounded-lg px-5 py-4">
+    <div id="area-erro" role="alert" class="hidden mt-6 border-2 border-[var(--wine)] bg-[var(--wine)]/5 rounded-lg px-5 py-4">
       <p class="font-mono text-xs uppercase tracking-widest text-[var(--wine)] mb-1">Não rolou</p>
       <p id="texto-erro" class="text-sm text-[var(--ink)]/85"></p>
     </div>
 
     <!-- Card de resultado -->
-    <div id="area-resultado" class="hidden mt-8">
+    <div id="area-resultado" aria-live="polite" class="hidden mt-8">
       <div class="dog-ear bg-[var(--paper-raised)] border-2 border-[var(--ink)] rounded-lg p-6 sm:p-8 shadow-[5px_5px_0_0_rgba(42,36,32,0.15)]">
 
         <p id="res-clima" class="font-mono text-xs uppercase tracking-widest text-[var(--gold)] mb-2"></p>
@@ -107,6 +114,7 @@
     </div>
 
     <footer class="mt-16 text-center">
+      <p class="text-xs text-[var(--ink)]/60 mb-3">O capítulo é enviado ao Gemini para gerar o resumo. Eventos importantes podem conter spoilers.</p>
       <p class="font-mono text-[11px] text-[var(--ink)]/40">feito por uma pessoa que lê fanfic demais</p>
     </footer>
 
